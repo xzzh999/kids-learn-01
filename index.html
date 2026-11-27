@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>小小打字家</title>
+<meta name="theme-color" content="#ffd23f">
+<meta name="apple-mobile-web-app-title" content="打字家">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#fff3c4;--bg2:#d8f3ff;--card:#fff;--ink:#3b2f4a;--sub:#7a6b8a;--line:#3b2f4a;--tile:#f4eefc;
+--f0:#ff9aa8;--f1:#ffb86b;--f2:#ffe066;--f3:#8fe388;--f4:#8fe388;--f5:#7ccbff;--f6:#7ccbff;--f7:#c9a7ff;--f8:#ffe066;--f9:#ffb86b;--f10:#ff9aa8;
+color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a2250;--bg2:#1b2a4a;--card:#3a3068;--ink:#fff3d9;--sub:#c3b6e0;--line:#fff3d9;--tile:#4a3f80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#2a2250;--bg2:#1b2a4a;--card:#3a3068;--ink:#fff3d9;--sub:#c3b6e0;--line:#fff3d9;--tile:#4a3f80;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);font-family:ui-rounded,"Hiragino Maru Gothic ProN","Yuanti SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
+#app{max-width:980px;margin:0 auto;padding:12px 14px 20px;min-height:100%;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:1px}
+.pill{background:var(--card);border:3px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:800;font-size:18px;box-shadow:0 4px 0 var(--line)}
+.pill:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.row{display:flex;gap:8px;align-items:center}
+.screen{display:none;flex:1;flex-direction:column;gap:12px}
+.screen.on{display:flex}
+/* home */
+.hello{display:flex;align-items:center;gap:14px;justify-content:center;margin-top:4px}
+.hello .bear{font-size:clamp(70px,16vw,110px);animation:wave 2.4s ease-in-out infinite;transform-origin:50% 90%}
+.hello p{font-size:clamp(18px,3.4vw,26px);font-weight:800;margin:0;max-width:16em;line-height:1.4}
+@keyframes wave{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(8deg) translateY(-8px)}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.mode{background:var(--card);border:4px solid var(--line);border-radius:28px;padding:18px 16px;text-align:center;box-shadow:0 8px 0 var(--line);transition:transform .15s}
+.mode:hover{transform:translateY(-4px) rotate(-1deg)}
+.mode:active{transform:translateY(6px);box-shadow:0 2px 0 var(--line)}
+.mode .em{font-size:64px;display:block}
+.mode b{display:block;font-size:26px;margin:4px 0}
+.mode span.s{color:var(--sub);font-size:16px;font-weight:700}
+.m1{background:#ffd9d9}.m2{background:#d9f5d0}.m3{background:#d9ebff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .m1,:root:not([data-theme="light"]) .m2,:root:not([data-theme="light"]) .m3{background:var(--card)}}
+.tip{text-align:center;color:var(--sub);font-weight:700;font-size:15px}
+/* game */
+.bar{display:flex;align-items:center;gap:10px}
+.dots{flex:1;display:flex;gap:6px;justify-content:center}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--tile);border:3px solid var(--line)}
+.dot.now{background:#ffd23f;animation:pulse 1s infinite}
+.dot.ok{background:#5ed16a}
+@keyframes pulse{50%{transform:scale(1.35)}}
+.stage{background:var(--card);border:4px solid var(--line);border-radius:32px;box-shadow:0 8px 0 var(--line);padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.big{font-size:clamp(70px,16vw,130px);font-weight:900;line-height:1.05}
+.emoji{font-size:clamp(70px,16vw,120px);line-height:1;display:inline-block;cursor:pointer}
+.emoji.pop{animation:pop .7s cubic-bezier(.2,1.8,.4,1)}
+.emoji.hop{animation:hop .6s ease}
+@keyframes pop{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:scale(1)}}
+@keyframes hop{30%{transform:translateY(-34px) scale(1.15,.9)}60%{transform:translateY(0) scale(.9,1.1)}100%{transform:none}}
+.tiles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:76px}
+.tile{width:clamp(48px,11vw,68px);height:clamp(58px,13vw,78px);border:4px dashed var(--line);border-radius:16px;background:var(--tile);display:grid;place-items:center;font-size:clamp(30px,7vw,44px);font-weight:900;text-transform:uppercase;color:transparent}
+.tile.cur{border-style:solid;animation:blink 1s infinite;color:var(--sub);opacity:.9}
+.tile.done{color:var(--ink);border-style:solid;background:#a8f0a0;animation:tp .35s}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tile.done{background:#3f9b52}}
+.tile.bad{animation:shake .35s;border-color:#ff4d4d}
+@keyframes blink{50%{box-shadow:0 0 0 6px rgba(255,210,63,.7)}}
+@keyframes tp{40%{transform:scale(1.25) rotate(-5deg)}}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.line{font-size:clamp(18px,3.4vw,24px);font-weight:800;min-height:1.4em;text-align:center}
+.say{position:absolute;right:12px;top:12px;font-size:28px;width:54px;height:54px;border-radius:50%;background:#ffe066;border:3px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.say:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.bear2{position:absolute;left:10px;top:8px;text-align:left;display:flex;gap:6px;align-items:flex-start}
+.bear2 .b{font-size:46px;display:inline-block}
+.bubble{background:#fff;color:#3b2f4a;border:3px solid var(--line);border-radius:16px;padding:3px 10px;font-weight:800;font-size:15px;opacity:0;transition:opacity .2s;white-space:nowrap}
+.bubble.show{opacity:1}
+/* keyboard */
+.kb{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:auto}
+.kr{display:flex;gap:6px}
+.kr:nth-child(2){margin-left:4%}.kr:nth-child(3){margin-left:12%}
+.key{width:clamp(28px,8.2vw,62px);height:clamp(36px,10vw,62px);border-radius:12px;border:3px solid var(--line);font-weight:900;font-size:clamp(14px,3.4vw,24px);text-transform:uppercase;color:#3b2f4a;box-shadow:0 4px 0 var(--line);transition:transform .06s}
+.key.down{transform:translateY(4px);box-shadow:0 0 0 var(--line)}
+.key.target{animation:glow .7s infinite alternate;z-index:1;outline:5px solid #ff4fa3}
+@keyframes glow{to{transform:scale(1.18)}}
+.key.err{background:#ff6b6b!important}
+.legend{font-size:14px;color:var(--sub);font-weight:700;text-align:center}
+/* result */
+.res{align-items:center;justify-content:center;text-align:center}
+.res .trophy{font-size:110px;animation:hop 1s infinite}
+.res h2{font-size:34px;margin:0}
+.btn{background:#ffd23f;color:#3b2f4a;border:4px solid var(--line);border-radius:22px;padding:12px 26px;font-weight:900;font-size:22px;box-shadow:0 6px 0 var(--line);margin:6px}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--line)}
+.btn.alt{background:#a6e3ff}
+.fx{position:fixed;pointer-events:none;z-index:50;font-size:26px}
+@media (min-width:700px) and (pointer:coarse){.key{width:clamp(56px,8vw,78px);height:clamp(56px,8vw,78px)}.kr{gap:8px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="logo">⌨️ 小小打字家</div>
+    <div class="row"><div class="pill" id="stars">⭐ 0</div><button class="pill" id="snd" aria-label="声音开关">🔊</button></div>
+  </div>
+
+  <section class="screen on" id="home">
+    <div class="hello"><div class="bear">🐻</div><p>嗨，小朋友！<br>和小熊一起学打字吧！</p></div>
+    <div class="cards">
+      <button class="mode m1" data-m="letters"><span class="em">🔤</span><b>字母乐园</b><span class="s">认识 26 个字母和小动物</span></button>
+      <button class="mode m2" data-m="words"><span class="em">🍎</span><b>单词探险</b><span class="s">拼出英文单词，听发音</span></button>
+      <button class="mode m3" data-m="pinyin"><span class="em">🈶</span><b>拼音汉字</b><span class="s">看汉字，敲拼音</span></button>
+    </div>
+    <div class="tip">小提示：看亮起来的按键，用同颜色的手指去按它。也可以用手点屏幕上的键盘哦。</div>
+  </section>
+
+  <section class="screen" id="game">
+    <div class="bar"><button class="pill" id="home-btn">🏠 回家</button><div class="dots" id="dots"></div></div>
+    <div class="stage" id="stage">
+      <div class="bear2"><span class="b" id="bear">🐻</span><span class="bubble" id="bub"></span></div>
+      <button class="say" id="say" aria-label="再听一遍">🔊</button>
+      <div class="big" id="big"></div>
+      <span class="emoji" id="emo"></span>
+      <div class="tiles" id="tiles"></div>
+      <div class="line" id="line"></div>
+    </div>
+    <div class="kb" id="kb"></div>
+    <div class="legend">按键的颜色 = 该用哪根手指</div>
+  </section>
+
+  <section class="screen res" id="result">
+    <div class="trophy">🏆</div>
+    <h2 id="rt">太棒了！</h2>
+    <p id="rs" style="font-size:22px;font-weight:800;margin:0"></p>
+    <div><button class="btn" id="again">再玩一次</button><button class="btn alt" id="home2">回首页</button></div>
+  </section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- 声音 ---------- */
+let AC,soundOn=true;
+function ac(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC}
+function tone(f,d=.15,type="sine",v=.2,t0=0){const a=ac();if(!a||!soundOn)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;const t=a.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const sfx={ok(i){tone(523*Math.pow(1.122,i%9),.2,"triangle",.25)},bad(){tone(160,.22,"sawtooth",.1);tone(120,.22,"sawtooth",.1,.08)},win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,"triangle",.25,i*.09))},tap(){tone(900,.06,"square",.06)},end(){[392,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.3,"triangle",.22,i*.12))}};
+function say(t,l){if(!soundOn||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l;u.rate=.8;u.pitch=1.2;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- 数据 ---------- */
+const L=[["a","apple","苹果","🍎"],["b","bear","熊","🐻"],["c","cat","猫","🐱"],["d","dog","狗","🐶"],["e","elephant","大象","🐘"],["f","fish","鱼","🐟"],["g","grape","葡萄","🍇"],["h","horse","马","🐴"],["i","ice cream","冰淇淋","🍦"],["j","juice","果汁","🧃"],["k","kite","风筝","🪁"],["l","lion","狮子","🦁"],["m","monkey","猴子","🐵"],["n","nose","鼻子","👃"],["o","orange","橙子","🍊"],["p","pig","猪","🐷"],["q","queen","女王","👑"],["r","rabbit","兔子","🐰"],["s","sun","太阳","☀️"],["t","tiger","老虎","🐯"],["u","umbrella","雨伞","☂️"],["v","violin","小提琴","🎻"],["w","whale","鲸鱼","🐳"],["x","box","盒子","📦"],["y","yo-yo","悠悠球","🪀"],["z","zebra","斑马","🦓"]];
+const W=[["cat","猫","🐱"],["dog","狗","🐶"],["pig","猪","🐷"],["cow","奶牛","🐮"],["hen","母鸡","🐔"],["bee","蜜蜂","🐝"],["fish","鱼","🐟"],["bird","小鸟","🐦"],["frog","青蛙","🐸"],["duck","鸭子","🦆"],["sun","太阳","☀️"],["moon","月亮","🌙"],["star","星星","⭐"],["tree","大树","🌳"],["book","书","📖"],["milk","牛奶","🥛"],["cake","蛋糕","🍰"],["apple","苹果","🍎"],["bus","公交车","🚌"],["car","汽车","🚗"],["hat","帽子","🎩"],["ball","球","⚽"],["rain","下雨","🌧️"],["hand","手","✋"]];
+const P=[["人","ren","🧑"],["口","kou","👄"],["手","shou","✋"],["大","da","🐘"],["小","xiao","🐜"],["山","shan","⛰️"],["水","shui","💧"],["火","huo","🔥"],["日","ri","☀️"],["月","yue","🌙"],["木","mu","🌳"],["鱼","yu","🐟"],["鸟","niao","🐦"],["花","hua","🌸"],["猫","mao","🐱"],["狗","gou","🐶"],["天","tian","🌤️"],["雨","yu","🌧️"],["爸","ba","👨"],["妈","ma","👩"],["星","xing","⭐"],["米","mi","🍚"]];
+const POOL={
+ letters:()=>L.map(x=>({t:x[0],big:x[0].toUpperCase()+x[0],emo:x[3],line:`${x[0].toUpperCase()} is for ${x[1]} · ${x[2]}`,sp:[`${x[0]}. ${x[1]}`,"en-US"]})),
+ words:()=>W.map(x=>({t:x[0],big:"",emo:x[2],line:`${x[1]}`,sp:[x[0],"en-US"]})),
+ pinyin:()=>P.map(x=>({t:x[1],big:x[0],emo:x[2],line:`“${x[0]}” 读作 ${x[1]}`,sp:[x[0],"zh-CN"]}))
+};
+const rows=["qwertyuiop","asdfghjkl","zxcvbnm"];
+const finger={q:0,a:0,z:0,w:1,s:1,x:1,e:2,d:2,c:2,r:3,f:3,v:3,t:4,g:4,b:4,y:5,h:5,n:5,u:6,j:6,m:6,i:8,k:8,o:9,l:9,p:10};
+const cheers=["太棒了！","真厉害！","好样的！","你真聪明！","哇，好快！"];
+
+/* ---------- 状态 ---------- */
+let mode,items,i,cur,idx,lock,got,stars=0;
+try{stars=+localStorage.getItem("kt_stars")||0}catch(e){}
+const show=id=>{document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))};
+const upStars=()=>{$("#stars").textContent="⭐ "+stars;try{localStorage.setItem("kt_stars",stars)}catch(e){}};
+upStars();
+
+/* 键盘 */
+const kb=$("#kb"),keys={};
+rows.forEach(r=>{const d=document.createElement("div");d.className="kr";[...r].forEach(c=>{const b=document.createElement("button");b.className="key";b.textContent=c;b.dataset.k=c;b.style.background=`var(--f${finger[c]})`;b.addEventListener("pointerdown",e=>{e.preventDefault();press(c)});d.appendChild(b);keys[c]=b});kb.appendChild(d)});
+
+function shuffle(a){a=a.slice();for(let j=a.length-1;j>0;j--){const k=Math.random()*(j+1)|0;[a[j],a[k]]=[a[k],a[j]]}return a}
+function start(m){mode=m;ac();sfx.tap();items=shuffle(POOL[m]()).slice(0,8);i=0;got=0;show("game");next()}
+function next(){
+  cur=items[i];idx=0;lock=false;
+  $("#dots").innerHTML=items.map((_,j)=>`<span class="dot ${j<i?"ok":j===i?"now":""}"></span>`).join("");
+  $("#big").textContent=cur.big;$("#big").style.display=cur.big?"":"none";
+  const e=$("#emo");e.textContent=cur.emo;e.className="emoji";void e.offsetWidth;e.classList.add("pop");
+  $("#tiles").innerHTML=[...cur.t].map(c=>`<div class="tile">${c}</div>`).join("");
+  $("#line").textContent=cur.line;
+  mark();say(cur.sp[0],cur.sp[1]);
+}
+function mark(){document.querySelectorAll(".key.target").forEach(k=>k.classList.remove("target"));const t=$("#tiles").children;[...t].forEach((x,j)=>x.classList.toggle("cur",j===idx));const k=keys[cur.t[idx]];if(k)k.classList.add("target")}
+function bubble(t){const b=$("#bub");b.textContent=t;b.classList.add("show");clearTimeout(bubble.h);bubble.h=setTimeout(()=>b.classList.remove("show"),1300);$("#bear").animate([{transform:"translateY(0)"},{transform:"translateY(-14px) rotate(-8deg)"},{transform:"translateY(0)"}],{duration:380})}
+function burst(x,y,list,n=12){for(let j=0;j<n;j++){const s=document.createElement("span");s.className="fx";s.textContent=list[j%list.length];s.style.left=x+"px";s.style.top=y+"px";document.body.appendChild(s);const a=Math.random()*Math.PI*2,r=60+Math.random()*130;s.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r-40}px) scale(.3) rotate(${Math.random()*360}deg)`,opacity:0}],{duration:900+Math.random()*400,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>s.remove()}}
+
+function press(c){
+  if(!cur||lock||!/^[a-z]$/.test(c))return;
+  ac();const t=$("#tiles").children[idx],k=keys[c];
+  if(k){k.classList.add("down");setTimeout(()=>k.classList.remove("down"),120)}
+  if(c===cur.t[idx]){
+    t.classList.add("done");t.classList.remove("cur");sfx.ok(idx);
+    const r=t.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,["✨","⭐"],6);
+    idx++;
+    if(idx>=cur.t.length){
+      lock=true;got++;stars++;upStars();sfx.win();
+      document.querySelectorAll(".key.target").forEach(x=>x.classList.remove("target"));
+      $("#emo").classList.remove("pop");void $("#emo").offsetWidth;$("#emo").classList.add("hop");
+      const s=$("#stage").getBoundingClientRect();burst(s.left+s.width/2,s.top+s.height/2,["🎉","⭐","🌟","🎈","💖"],22);
+      bubble(cheers[Math.random()*cheers.length|0]);
+      setTimeout(()=>say(cur.sp[0],cur.sp[1]),450);
+      setTimeout(()=>{i++;i>=items.length?finish():next()},1900);
+    }else mark();
+  }else{
+    sfx.bad();t.classList.remove("bad");void t.offsetWidth;t.classList.add("bad");
+    if(k){k.classList.add("err");setTimeout(()=>k.classList.remove("err"),300)}
+    bubble("再试试看～");
+  }
+}
+function finish(){
+  show("result");sfx.end();
+  $("#rt").textContent="全部完成啦！";
+  $("#rs").textContent=`今天得到了 ${got} 颗星 ⭐ 一共有 ${stars} 颗星`;
+  setTimeout(()=>burst(innerWidth/2,innerHeight/3,["🎉","⭐","🌈","🎈","🍭","💖"],36),300);
+}
+
+/* ---------- 事件 ---------- */
+document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>start(b.dataset.m)));
+$("#home-btn").onclick=()=>{sfx.tap();speechSynthesis&&speechSynthesis.cancel();show("home")};
+$("#home2").onclick=()=>{sfx.tap();show("home")};
+$("#again").onclick=()=>start(mode);
+$("#say").onclick=()=>{sfx.tap();if(cur)say(cur.sp[0],cur.sp[1])};
+$("#emo").onclick=()=>{if(cur){$("#emo").classList.remove("hop");void $("#emo").offsetWidth;$("#emo").classList.add("hop");say(cur.sp[0],cur.sp[1])}};
+$("#snd").onclick=()=>{soundOn=!soundOn;$("#snd").textContent=soundOn?"🔊":"🔇";if(soundOn)sfx.tap();else try{speechSynthesis.cancel()}catch(e){}};
+addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(!$("#game").classList.contains("on"))return;const c=e.key.toLowerCase();if(/^[a-z]$/.test(c)){e.preventDefault();press(c)}});
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
