@@ -28,6 +28,9 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 .logo{font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:1px}
 .pill{background:var(--card);border:3px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:800;font-size:18px;box-shadow:0 4px 0 var(--line)}
 .pill:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+#restTimer{font-variant-numeric:tabular-nums;transition:background .3s,color .3s}
+#restTimer.warn{background:#ff6b6b;color:#fff;animation:restPulse 1s infinite}
+@keyframes restPulse{50%{transform:scale(1.08)}}
 .row{display:flex;gap:8px;align-items:center}
 .screen{display:none;flex:1;flex-direction:column;gap:12px}
 .screen.on{display:flex}
@@ -43,12 +46,12 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 .mode .em{font-size:64px;display:block}
 .mode b{display:block;font-size:26px;margin:4px 0}
 .mode span.s{color:var(--sub);font-size:16px;font-weight:700}
-.m1{background:#ffd9d9}.m2{background:#d9f5d0}.m3{background:#d9ebff}.m4{background:#ffeab3}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .m1,:root:not([data-theme="light"]) .m2,:root:not([data-theme="light"]) .m3,:root:not([data-theme="light"]) .m4{background:var(--card)}}
+.m1{background:#ffd9d9}.m2{background:#d9f5d0}.m3{background:#d9ebff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .m1,:root:not([data-theme="light"]) .m2,:root:not([data-theme="light"]) .m3{background:var(--card)}}
 .tip{text-align:center;color:var(--sub);font-weight:700;font-size:15px}
 /* game */
 .bar{display:flex;align-items:center;gap:10px}
-.dots{flex:1;display:flex;gap:6px;justify-content:center}
+.dots{flex:1;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .dot{width:16px;height:16px;border-radius:50%;background:var(--tile);border:3px solid var(--line)}
 .dot.now{background:#ffd23f;animation:pulse 1s infinite}
 .dot.ok{background:#5ed16a}
@@ -95,6 +98,13 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 .btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--line)}
 .btn.alt{background:#a6e3ff}
 .fx{position:fixed;pointer-events:none;z-index:50;font-size:26px}
+/* 休息提醒弹窗 */
+.modal{display:none;position:fixed;inset:0;background:rgba(40,30,20,.5);align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal.show{display:flex}
+.modal-card{background:var(--card);border:4px solid var(--line);border-radius:28px;box-shadow:0 8px 0 var(--line);padding:26px 22px;max-width:320px;text-align:center}
+.modal-card .rest-em{font-size:64px;animation:hop 1.4s ease-in-out infinite}
+.modal-card h2{margin:6px 0;font-size:26px}
+.modal-card p{margin:0 0 14px;font-size:16px;font-weight:700;color:var(--sub);line-height:1.5}
 @media (min-width:700px) and (pointer:coarse){.key{width:clamp(56px,8vw,78px);height:clamp(56px,8vw,78px)}.kr{gap:8px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style>
@@ -103,7 +113,7 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 <div id="app">
   <div class="top">
     <div class="logo">⌨️ 小小打字家</div>
-    <div class="row"><div class="pill" id="stars">⭐ 0</div><button class="pill" id="snd" aria-label="声音开关">🔊</button></div>
+    <div class="row"><div class="pill" id="restTimer">⏰ 30:00</div><div class="pill" id="stars">⭐ 0</div><button class="pill" id="snd" aria-label="声音开关">🔊</button></div>
   </div>
 
   <section class="screen on" id="home">
@@ -112,7 +122,6 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
       <button class="mode m1" data-m="letters"><span class="em">🔤</span><b>字母乐园</b><span class="s">认识 26 个字母和小动物</span></button>
       <button class="mode m2" data-m="words"><span class="em">🍎</span><b>单词探险</b><span class="s">拼出英文单词，听发音</span></button>
       <button class="mode m3" data-m="pinyin"><span class="em">🈶</span><b>拼音汉字</b><span class="s">看汉字，敲拼音</span></button>
-      <button class="mode m4" data-m="digits"><span class="em">🔢</span><b>数字乐园</b><span class="s">认识 0 到 9，数一数</span></button>
     </div>
     <div class="tip">小提示：看亮起来的按键，用同颜色的手指去按它。也可以用手点屏幕上的键盘哦。</div>
     <div class="tip" id="ver" style="opacity:.7"></div>
@@ -140,6 +149,15 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
   </section>
 </div>
 
+<div class="modal" id="rest">
+  <div class="modal-card">
+    <div class="rest-em">🧸⏰</div>
+    <h2>该休息一下啦！</h2>
+    <p>已经连续玩了 30 分钟啦，起来动一动、喝口水、看看远方吧～</p>
+    <button class="btn" id="rest-ok">好啦，我休息一下</button>
+  </div>
+</div>
+
 <script>
 const $=s=>document.querySelector(s);
 /* ---------- 声音 ---------- */
@@ -160,25 +178,37 @@ const PRAISE=[["你真棒啊！","zh-CN"],["太厉害了！","zh-CN"],["好样�
 const COMBO=[["applause"],["cheer","applause"],["win","applause"],["chimes","cheer"],["horn","applause"],["win","chimes"]];
 let lastP=-1,lastC=-1;
 function pick(n,last){let k;do{k=Math.random()*n|0}while(n>1&&k===last);return k}
-function celebrate(){const p=pick(PRAISE.length,lastP),c=pick(COMBO.length,lastC);lastP=p;lastC=c;COMBO[c].forEach(n=>sfx[n]());say([PRAISE[p]]);return PRAISE[p][0]}
+/* 每答对 PRAISE_EVERY 个才播放一次完整的赞赏音效（掌声/欢呼/语音夸奖），
+   避免每次都响，小朋友的耳朵也能轻松一点。气泡文字和星星提示仍然每次都有。 */
+const PRAISE_EVERY=3;
+let comboHits=0;
+function celebrate(){
+  const p=pick(PRAISE.length,lastP);lastP=p;
+  comboHits++;
+  if(comboHits>=PRAISE_EVERY){
+    comboHits=0;
+    const c=pick(COMBO.length,lastC);lastC=c;
+    COMBO[c].forEach(n=>sfx[n]());
+    say([PRAISE[p]]);
+  }
+  return PRAISE[p][0];
+}
 
 /* ---------- 数据 ---------- */
 const L=[["a","apple","苹果","🍎"],["b","bear","熊","🐻"],["c","cat","猫","🐱"],["d","dog","狗","🐶"],["e","elephant","大象","🐘"],["f","fish","鱼","🐟"],["g","grape","葡萄","🍇"],["h","horse","马","🐴"],["i","ice cream","冰淇淋","🍦"],["j","juice","果汁","🧃"],["k","kite","风筝","🪁"],["l","lion","狮子","🦁"],["m","monkey","猴子","🐵"],["n","nose","鼻子","👃"],["o","orange","橙子","🍊"],["p","pig","猪","🐷"],["q","queen","女王","👑"],["r","rabbit","兔子","🐰"],["s","sun","太阳","☀️"],["t","tiger","老虎","🐯"],["u","umbrella","雨伞","☂️"],["v","violin","小提琴","🎻"],["w","whale","鲸鱼","🐳"],["x","box","盒子","📦"],["y","yo-yo","悠悠球","🪀"],["z","zebra","斑马","🦓"]];
-const W=[["cat","猫","🐱"],["dog","狗","🐶"],["pig","猪","🐷"],["cow","奶牛","🐮"],["hen","母鸡","🐔"],["bee","蜜蜂","🐝"],["fish","鱼","🐟"],["bird","小鸟","🐦"],["frog","青蛙","🐸"],["duck","鸭子","🦆"],["sun","太阳","☀️"],["moon","月亮","🌙"],["star","星星","⭐"],["tree","大树","🌳"],["book","书","📖"],["milk","牛奶","🥛"],["cake","蛋糕","🍰"],["apple","苹果","🍎"],["bus","公交车","🚌"],["car","汽车","🚗"],["hat","帽子","🎩"],["ball","球","⚽"],["rain","下雨","🌧️"],["hand","手","✋"]];
-const P=[["人","ren","🧑"],["口","kou","👄"],["手","shou","✋"],["大","da","🐘"],["小","xiao","🐜"],["山","shan","⛰️"],["水","shui","💧"],["火","huo","🔥"],["日","ri","☀️"],["月","yue","🌙"],["木","mu","🌳"],["鱼","yu","🐟"],["鸟","niao","🐦"],["花","hua","🌸"],["猫","mao","🐱"],["狗","gou","🐶"],["天","tian","🌤️"],["雨","yu","🌧️"],["爸","ba","👨"],["妈","ma","👩"],["星","xing","⭐"],["米","mi","🍚"]];
+const W=[["cat","猫","🐱"],["dog","狗","🐶"],["pig","猪","🐷"],["cow","奶牛","🐮"],["hen","母鸡","🐔"],["bee","蜜蜂","🐝"],["fish","鱼","🐟"],["bird","小鸟","🐦"],["frog","青蛙","🐸"],["duck","鸭子","🦆"],["horse","马","🐴"],["lion","狮子","🦁"],["tiger","老虎","🐯"],["bear","熊","🐻"],["panda","熊猫","🐼"],["koala","考拉","🐨"],["monkey","猴子","🐵"],["rabbit","兔子","🐰"],["elephant","大象","🐘"],["zebra","斑马","🦓"],["giraffe","长颈鹿","🦒"],["hippo","河马","🦛"],["rhino","犀牛","🦏"],["camel","骆驼","🐪"],["kangaroo","袋鼠","🦘"],["sheep","绵羊","🐑"],["goat","山羊","🐐"],["deer","鹿","🦌"],["wolf","狼","🐺"],["fox","狐狸","🦊"],["owl","猫头鹰","🦉"],["eagle","老鹰","🦅"],["penguin","企鹅","🐧"],["chick","小鸡","🐤"],["turkey","火鸡","🦃"],["peacock","孔雀","🦚"],["parrot","鹦鹉","🦜"],["swan","天鹅","🦢"],["dove","鸽子","🕊️"],["bat","蝙蝠","🦇"],["snake","蛇","🐍"],["lizard","蜥蜴","🦎"],["turtle","乌龟","🐢"],["crocodile","鳄鱼","🐊"],["dinosaur","恐龙","🦖"],["whale","鲸鱼","🐳"],["dolphin","海豚","🐬"],["shark","鲨鱼","🦈"],["octopus","章鱼","🐙"],["crab","螃蟹","🦀"],["shrimp","虾","🦐"],["lobster","龙虾","🦞"],["snail","蜗牛","🐌"],["butterfly","蝴蝶","🦋"],["ladybug","瓢虫","🐞"],["spider","蜘蛛","🕷️"],["ant","蚂蚁","🐜"],["worm","虫子","🐛"],["mosquito","蚊子","🦟"],["scorpion","蝎子","🦂"],["squirrel","松鼠","🐿️"],["hedgehog","刺猬","🦔"],["mouse","老鼠","🐭"],["hamster","仓鼠","🐹"],["rooster","公鸡","🐓"],["goose","鹅","🦢"],["seal","海豹","🦭"],["otter","水獭","🦦"],["sloth","树懒","🦥"],["bison","野牛","🦬"],["llama","羊驼","🦙"],["cheetah","猎豹","🐆"],["gorilla","大猩猩","🦍"],["orangutan","猩猩","🦧"],["raccoon","浣熊","🦝"],["skunk","臭鼬","🦨"],["badger","獾","🦡"],["buffalo","水牛","🐃"],["ox","公牛","🐂"],["donkey","驴","🫏"],["beetle","甲虫","🪲"],["cricket","蟋蟀","🦗"],["flamingo","火烈鸟","🦩"],["stork","鹳","🦢"],["falcon","猎鹰","🦅"],["apple","苹果","🍎"],["banana","香蕉","🍌"],["orange","橙子","🍊"],["grape","葡萄","🍇"],["lemon","柠檬","🍋"],["watermelon","西瓜","🍉"],["strawberry","草莓","🍓"],["cherry","樱桃","🍒"],["peach","桃子","🍑"],["pear","梨","🍐"],["pineapple","菠萝","🍍"],["mango","芒果","🥭"],["coconut","椰子","🥥"],["kiwi","猕猴桃","🥝"],["melon","甜瓜","🍈"],["blueberry","蓝莓","🫐"],["tomato","西红柿","🍅"],["carrot","胡萝卜","🥕"],["corn","玉米","🌽"],["potato","土豆","🥔"],["onion","洋葱","🧅"],["garlic","大蒜","🧄"],["pepper","辣椒","🌶️"],["broccoli","西兰花","🥦"],["cucumber","黄瓜","🥒"],["mushroom","蘑菇","🍄"],["eggplant","茄子","🍆"],["peanut","花生","🥜"],["bread","面包","🍞"],["cheese","奶酪","🧀"],["egg","鸡蛋","🥚"],["butter","黄油","🧈"],["milk","牛奶","🥛"],["honey","蜂蜜","🍯"],["rice","米饭","🍚"],["noodle","面条","🍜"],["soup","汤","🍲"],["salad","沙拉","🥗"],["pizza","比萨","🍕"],["burger","汉堡","🍔"],["fries","薯条","🍟"],["hotdog","热狗","🌭"],["sandwich","三明治","🥪"],["taco","玉米卷","🌮"],["dumpling","饺子","🥟"],["sushi","寿司","🍣"],["popcorn","爆米花","🍿"],["pretzel","椒盐卷饼","🥨"],["pancake","薄煎饼","🥞"],["waffle","华夫饼","🧇"],["bacon","培根","🥓"],["chicken","鸡肉","🍗"],["steak","牛排","🥩"],["cake","蛋糕","🍰"],["cookie","饼干","🍪"],["donut","甜甜圈","🍩"],["candy","糖果","🍬"],["chocolate","巧克力","🍫"],["lollipop","棒棒糖","🍭"],["pudding","布丁","🍮"],["icecream","冰淇淋","🍦"],["juice","果汁","🧃"],["soda","汽水","🥤"],["tea","茶","🍵"],["coffee","咖啡","☕"],["water","水","💧"],["salt","盐","🧂"],["jam","果酱","🫙"],["nut","坚果","🌰"],["sun","太阳","☀️"],["moon","月亮","🌙"],["star","星星","⭐"],["sky","天空","🌤️"],["cloud","云","☁️"],["rain","下雨","🌧️"],["snow","雪","❄️"],["wind","风","💨"],["storm","暴风雨","⛈️"],["rainbow","彩虹","🌈"],["fire","火","🔥"],["ice","冰","🧊"],["tree","大树","🌳"],["flower","花","🌸"],["grass","草","🌱"],["leaf","叶子","🍃"],["mountain","山","⛰️"],["river","河","🏞️"],["sea","大海","🌊"],["beach","沙滩","🏖️"],["island","岛屿","🏝️"],["desert","沙漠","🏜️"],["forest","森林","🌲"],["volcano","火山","🌋"],["cave","洞穴","🕳️"],["rock","石头","🪨"],["sand","沙子","⏳"],["earth","地球","🌍"],["planet","行星","🪐"],["rose","玫瑰","🌹"],["sunflower","向日葵","🌻"],["tulip","郁金香","🌷"],["cactus","仙人掌","🌵"],["mud","泥巴","🟤"],["dew","露水","💧"],["thunder","雷","⚡"],["fog","雾","🌫️"],["puddle","水坑","💧"],["eye","眼睛","👁️"],["ear","耳朵","👂"],["nose","鼻子","👃"],["mouth","嘴巴","👄"],["tongue","舌头","👅"],["tooth","牙齿","🦷"],["hair","头发","💇"],["hand","手","✋"],["finger","手指","👆"],["arm","手臂","💪"],["leg","腿","🦵"],["foot","脚","🦶"],["head","头","🗣️"],["heart","心脏","❤️"],["brain","大脑","🧠"],["bone","骨头","🦴"],["back","背","🔙"],["knee","膝盖","🦵"],["neck","脖子","💆"],["face","脸","🙂"],["mom","妈妈","👩"],["dad","爸爸","👨"],["baby","宝宝","👶"],["boy","男孩","👦"],["girl","女孩","👧"],["grandma","奶奶","👵"],["grandpa","爷爷","👴"],["sister","姐姐","👧"],["brother","哥哥","👦"],["friend","朋友","🧑‍🤝‍🧑"],["teacher","老师","🧑‍🏫"],["doctor","医生","🧑‍⚕️"],["nurse","护士","🧑‍⚕️"],["farmer","农民","🧑‍🌾"],["chef","厨师","🧑‍🍳"],["police","警察","👮"],["pilot","飞行员","🧑‍✈️"],["artist","艺术家","🧑‍🎨"],["king","国王","🤴"],["queen","女王","👸"],["clown","小丑","🤡"],["fairy","仙女","🧚"],["robot","机器人","🤖"],["ghost","幽灵","👻"],["alien","外星人","👽"],["witch","女巫","🧙"],["wizard","巫师","🧙‍♂️"],["mermaid","美人鱼","🧜‍♀️"],["vampire","吸血鬼","🧛"],["giant","巨人","🫸"],["hat","帽子","🎩"],["shirt","衬衫","👕"],["dress","裙子","👗"],["pants","裤子","👖"],["shoe","鞋子","👟"],["sock","袜子","🧦"],["glove","手套","🧤"],["scarf","围巾","🧣"],["coat","外套","🧥"],["boot","靴子","🥾"],["crown","皇冠","👑"],["ring","戒指","💍"],["glasses","眼镜","👓"],["bag","包","👜"],["belt","腰带","🪢"],["mask","口罩","😷"],["umbrella","雨伞","☂️"],["button","纽扣","🔘"],["car","汽车","🚗"],["bus","公交车","🚌"],["truck","卡车","🚚"],["taxi","出租车","🚕"],["bike","自行车","🚲"],["train","火车","🚂"],["plane","飞机","✈️"],["boat","船","⛵"],["ship","轮船","🚢"],["rocket","火箭","🚀"],["helicopter","直升机","🚁"],["tractor","拖拉机","🚜"],["ambulance","救护车","🚑"],["firetruck","消防车","🚒"],["scooter","滑板车","🛴"],["subway","地铁","🚇"],["wagon","马车","🛺"],["sled","雪橇","🛷"],["skateboard","滑板","🛹"],["canoe","独木舟","🛶"],["house","房子","🏠"],["door","门","🚪"],["window","窗户","🪟"],["bed","床","🛏️"],["chair","椅子","🪑"],["table","桌子","🛋️"],["lamp","台灯","💡"],["clock","钟","⏰"],["mirror","镜子","🪞"],["key","钥匙","🔑"],["phone","电话","📱"],["tv","电视","📺"],["fan","风扇","🌀"],["fridge","冰箱","🧊"],["stove","炉子","🔥"],["sofa","沙发","🛋️"],["bathtub","浴缸","🛁"],["broom","扫帚","🧹"],["candle","蜡烛","🕯️"],["pillow","枕头","🛏️"],["blanket","毯子","🧣"],["towel","毛巾","🧻"],["soap","肥皂","🧼"],["brush","刷子","🪥"],["bucket","水桶","🪣"],["book","书","📖"],["pen","钢笔","🖊️"],["pencil","铅笔","✏️"],["eraser","橡皮","🧽"],["ruler","尺子","📏"],["desk","书桌","🪑"],["paper","纸","📄"],["scissors","剪刀","✂️"],["crayon","蜡笔","🖍️"],["paint","颜料","🎨"],["glue","胶水","🧴"],["tape","胶带","📏"],["map","地图","🗺️"],["globe","地球仪","🌐"],["letter","信","✉️"],["stamp","邮票","🏷️"],["note","笔记","📝"],["folder","文件夹","📁"],["calendar","日历","📅"],["ball","球","⚽"],["toy","玩具","🧸"],["doll","洋娃娃","🪆"],["kite","风筝","🪁"],["balloon","气球","🎈"],["drum","鼓","🥁"],["guitar","吉他","🎸"],["piano","钢琴","🎹"],["violin","小提琴","🎻"],["trumpet","小号","🎺"],["puzzle","拼图","🧩"],["block","积木","🧱"],["yoyo","悠悠球","🪀"],["whistle","哨子","📯"],["basketball","篮球","🏀"],["football","橄榄球","🏈"],["baseball","棒球","⚾"],["tennis","网球","🎾"],["bowling","保龄球","🎳"],["hockey","曲棍球","🏒"],["golf","高尔夫","⛳"],["boxing","拳击","🥊"],["skating","滑冰","⛸️"],["surfing","冲浪","🏄"],["swim","游泳","🏊"],["dance","跳舞","💃"],["sing","唱歌","🎤"],["camera","相机","📷"],["gift","礼物","🎁"],["run","跑","🏃"],["jump","跳","🤸"],["walk","走","🚶"],["sleep","睡觉","😴"],["eat","吃","🍽️"],["drink","喝","🥤"],["read","读","📖"],["write","写","✍️"],["sit","坐","🪑"],["stand","站","🧍"],["laugh","笑","😂"],["cry","哭","😢"],["climb","爬","🧗"],["fly","飞","🕊️"],["ride","骑","🚴"],["draw","画画","🖍️"],["cook","做饭","🍳"],["clean","打扫","🧹"],["wash","洗","🧼"],["hug","拥抱","🤗"],["wave","挥手","👋"],["clap","拍手","👏"],["kick","踢","🦵"],["throw","扔","🤾"],["catch","接住","🧤"],["push","推","🫷"],["pull","拉","🫸"],["open","打开","📂"],["close","关闭","🔒"],["build","建造","🏗️"],["plant","种植","🪴"],["red","红色","🔴"],["blue","蓝色","🔵"],["green","绿色","🟢"],["yellow","黄色","🟡"],["purple","紫色","🟣"],["black","黑色","⚫"],["white","白色","⚪"],["brown","棕色","🟤"],["pink","粉色","🌸"],["circle","圆形","⭕"],["square","方形","🟦"],["triangle","三角形","🔺"],["diamond","菱形","💎"],["oval","椭圆形","🥚"],["happy","开心","😄"],["sad","难过","😢"],["angry","生气","😠"],["scared","害怕","😨"],["surprised","惊讶","😲"],["sleepy","困","😴"],["sick","生病","🤒"],["shy","害羞","😳"],["proud","骄傲","😎"],["bored","无聊","😐"],["excited","兴奋","🤩"],["love","爱","❤️"],["funny","好笑","🤣"],["brave","勇敢","🦸"],["kind","善良","🥰"],["school","学校","🏫"],["hospital","医院","🏥"],["park","公园","🏞️"],["zoo","动物园","🦁"],["farm","农场","🚜"],["church","教堂","⛪"],["castle","城堡","🏰"],["market","市场","🏪"],["airport","机场","🛫"],["station","车站","🚉"],["library","图书馆","📚"],["museum","博物馆","🏛️"],["garden","花园","🌷"],["playground","游乐场","🛝"],["city","城市","🏙️"],["village","村庄","🏘️"],["bridge","桥","🌉"],["tower","塔","🗼"],["tent","帐篷","⛺"],["day","白天","🌞"],["night","夜晚","🌃"],["morning","早晨","🌅"],["today","今天","📅"],["week","星期","🗓️"],["birthday","生日","🎂"],["party","派对","🎉"],["holiday","假日","🏖️"],["game","游戏","🎮"],["music","音乐","🎵"],["movie","电影","🎬"],["magic","魔法","✨"],["dream","梦想","💭"],["wish","愿望","🌠"],["secret","秘密","🤫"],["treasure","宝藏","💰"],["adventure","冒险","🗺️"],["story","故事","📔"],["picture","图片","🖼️"],["spring","春天","🌱"],["summer","夏天","☀️"],["autumn","秋天","🍁"],["winter","冬天","⛄"],["monday","星期一","📅"],["sunday","星期天","📅"],["up","上","⬆️"],["down","下","⬇️"],["left","左","⬅️"],["right","右","➡️"],["north","北","🧭"],["south","南","🧭"],["big","大的","🐘"],["small","小的","🐜"],["long","长的","🐍"],["short","短的","✏️"],["fast","快的","🏎️"],["slow","慢的","🐢"],["hot","热的","🥵"],["cold","冷的","🥶"],["wet","湿的","💦"],["dry","干的","🏜️"],["full","满的","🈵"],["empty","空的","📭"],["new","新的","✨"],["old","旧的","📜"],["dirty","脏的","💩"],["heavy","重的","🏋️"],["light","轻的","🪶"],["tall","高的","🦒"],["young","年轻的","👶"],["strong","强壮的","💪"],["weak","虚弱的","🥀"],["rich","富有的","💰"],["quiet","安静的","🤫"],["loud","吵闹的","📢"],["sweet","甜的","🍬"],["sour","酸的","🍋"],["spicy","辣的","🌶️"],["noon","中午","🕛"],["midnight","午夜","🌚"],["season","季节","🍂"],["weather","天气","🌦️"],["compass","指南针","🧭"],["telescope","望远镜","🔭"],["microscope","显微镜","🔬"],["magnet","磁铁","🧲"],["battery","电池","🔋"],["bulb","灯泡","💡"],["engine","引擎","⚙️"],["wheel","轮子","🛞"],["anchor","锚","⚓"],["flag","旗子","🚩"],["ticket","票","🎫"],["medal","奖牌","🏅"],["trophy","奖杯","🏆"],["puppet","木偶","🪆"],["lantern","灯笼","🏮"],["firework","烟花","🎆"],["snowman","雪人","⛄"],["igloo","冰屋","🧊"],["campfire","篝火","🔥"],["backpack","背包","🎒"]];
+const P=[["人","ren","🧑"],["口","kou","👄"],["手","shou","✋"],["脚","jiao","🦶"],["头","tou","🗣️"],["眼","yan","👁️"],["耳","er","👂"],["鼻","bi","👃"],["牙","ya","🦷"],["发","fa","💇"],["心","xin","❤️"],["身","shen","🧍"],["面","mian","🙂"],["背","bei","🔙"],["大","da","🐘"],["小","xiao","🐜"],["山","shan","⛰️"],["水","shui","💧"],["火","huo","🔥"],["日","ri","☀️"],["月","yue","🌙"],["木","mu","🌳"],["土","tu","🟤"],["石","shi","🪨"],["风","feng","💨"],["雨","yu","🌧️"],["雪","xue","❄️"],["云","yun","☁️"],["雷","lei","⚡"],["天","tian","🌤️"],["地","di","🌍"],["海","hai","🌊"],["河","he","🏞️"],["田","tian","🌾"],["冰","bing","🧊"],["光","guang","✨"],["星","xing","⭐"],["虹","hong","🌈"],["林","lin","🌲"],["草","cao","🌱"],["花","hua","🌸"],["叶","ye","🍃"],["根","gen","🥕"],["沙","sha","🏜️"],["鱼","yu","🐟"],["鸟","niao","🐦"],["猫","mao","🐱"],["狗","gou","🐶"],["马","ma","🐴"],["牛","niu","🐮"],["羊","yang","🐑"],["猪","zhu","🐷"],["鸡","ji","🐔"],["鸭","ya","🦆"],["虫","chong","🐛"],["蛇","she","🐍"],["兔","tu","🐰"],["虎","hu","🐯"],["熊","xiong","🐻"],["象","xiang","🐘"],["猴","hou","🐵"],["龙","long","🐲"],["蝶","die","🦋"],["蜂","feng","🐝"],["龟","gui","🐢"],["蛙","wa","🐸"],["狮","shi","🦁"],["鹅","e","🦢"],["鼠","shu","🐭"],["爸","ba","👨"],["妈","ma","👩"],["哥","ge","👦"],["姐","jie","👧"],["弟","di","👦"],["妹","mei","👧"],["爷","ye","👴"],["奶","nai","👵"],["子","zi","👶"],["女","nv","👧"],["男","nan","👦"],["老","lao","👴"],["朋","peng","🧑‍🤝‍🧑"],["友","you","🧑‍🤝‍🧑"],["家","jia","🏠"],["师","shi","🧑‍🏫"],["生","sheng","🌱"],["红","hong","🔴"],["黄","huang","🟡"],["蓝","lan","🔵"],["绿","lv","🟢"],["白","bai","⚪"],["黑","hei","⚫"],["紫","zi","🟣"],["粉","fen","🌸"],["灰","hui","🩶"],["橙","cheng","🟠"],["一","yi","1️⃣"],["二","er","2️⃣"],["三","san","3️⃣"],["四","si","4️⃣"],["五","wu","5️⃣"],["六","liu","6️⃣"],["七","qi","7️⃣"],["八","ba","8️⃣"],["九","jiu","9️⃣"],["十","shi","🔟"],["米","mi","🍚"],["饭","fan","🍚"],["茶","cha","🍵"],["糖","tang","🍬"],["果","guo","🍎"],["菜","cai","🥦"],["瓜","gua","🍉"],["豆","dou","🫘"],["肉","rou","🍖"],["蛋","dan","🥚"],["饼","bing","🍪"],["盐","yan","🧂"],["油","you","🫙"],["汤","tang","🍲"],["粥","zhou","🥣"],["上","shang","⬆️"],["下","xia","⬇️"],["左","zuo","⬅️"],["右","you","➡️"],["中","zhong","🎯"],["前","qian","⏩"],["后","hou","⏪"],["内","nei","📥"],["外","wai","📤"],["今","jin","📅"],["年","nian","🎊"],["早","zao","🌅"],["晚","wan","🌃"],["夜","ye","🌙"],["春","chun","🌱"],["夏","xia","☀️"],["秋","qiu","🍁"],["冬","dong","⛄"],["书","shu","📖"],["笔","bi","✏️"],["纸","zhi","📄"],["字","zi","🔤"],["画","hua","🎨"],["本","ben","📔"],["桌","zhuo","🪑"],["椅","yi","🪑"],["门","men","🚪"],["窗","chuang","🪟"],["灯","deng","💡"],["床","chuang","🛏️"],["车","che","🚗"],["船","chuan","⛵"],["桥","qiao","🌉"],["路","lu","🛣️"],["店","dian","🏪"],["校","xiao","🏫"],["院","yuan","🏥"],["走","zou","🚶"],["跑","pao","🏃"],["跳","tiao","🤸"],["坐","zuo","🪑"],["站","zhan","🧍"],["看","kan","👀"],["听","ting","👂"],["说","shuo","🗣️"],["唱","chang","🎤"],["笑","xiao","😄"],["哭","ku","😢"],["吃","chi","🍽️"],["喝","he","🥤"],["睡","shui","😴"],["写","xie","✍️"],["读","du","📖"],["玩","wan","🧸"],["飞","fei","🕊️"],["游","you","🏊"],["爱","ai","❤️"],["乐","le","😊"],["美","mei","🌸"],["好","hao","👍"],["多","duo","➕"],["少","shao","➖"],["高","gao","📏"],["长","chang","🐍"],["快","kuai","⚡"],["慢","man","🐢"],["新","xin","✨"],["旧","jiu","📜"],["圆","yuan","⭕"],["方","fang","🟦"],["蝴","hu","🦋"],["蚁","yi","🐜"],["蚂","ma","🐜"],["雀","que","🐦"],["鹰","ying","🦅"],["豹","bao","🐆"],["狼","lang","🐺"],["狐","hu","🦊"],["鹿","lu","🦌"],["猿","yuan","🐒"],["蟹","xie","🦀"],["虾","xia","🦐"],["蜗","wo","🐌"],["蚊","wen","🦟"],["蜘","zhi","🕷️"],["蛛","zhu","🕷️"],["骆","luo","🐪"],["驼","tuo","🐪"],["桃","tao","🍑"],["梨","li","🍐"],["橘","ju","🍊"],["柿","shi","🍅"],["莓","mei","🍓"],["薯","shu","🥔"],["萝","luo","🥕"],["卜","bo","🥕"],["姜","jiang","🫚"],["葱","cong","🧅"],["蒜","suan","🧄"],["椒","jiao","🌶️"],["醋","cu","🍶"],["酱","jiang","🫙"],["粽","zong","🍙"],["馍","mo","🥯"],["包","bao","🥟"],["村","cun","🏘️"],["城","cheng","🏙️"],["镇","zhen","🏘️"],["街","jie","🛣️"],["楼","lou","🏢"],["塔","ta","🗼"],["墙","qiang","🧱"],["瓦","wa","🏠"],["井","jing","🪣"],["塘","tang","🏞️"],["潭","tan","🏞️"],["湖","hu","🏞️"],["江","jiang","🏞️"],["洋","yang","🌊"],["岛","dao","🏝️"],["湾","wan","🏖️"],["浪","lang","🌊"],["泉","quan","💧"],["滴","di","💧"],["露","lu","💧"],["霜","shuang","❄️"],["雾","wu","🌫️"],["烟","yan","💨"],["炭","tan","⚫"],["煤","mei","⚫"],["铁","tie","🧲"],["钢","gang","🔩"],["金","jin","🪙"],["银","yin","🥈"],["铜","tong","🥉"],["玉","yu","💎"],["珠","zhu","📿"],["宝","bao","💎"],["钱","qian","💰"],["币","bi","🪙"],["票","piao","🎫"],["袋","dai","🛍️"],["箱","xiang","📦"],["盒","he","📦"],["瓶","ping","🍶"],["杯","bei","☕"],["碗","wan","🥣"],["盘","pan","🍽️"],["壶","hu","🫖"],["锅","guo","🍲"],["刀","dao","🔪"],["叉","cha","🍴"],["勺","shao","🥄"],["筷","kuai","🥢"],["巾","jin","🧣"],["袜","wa","🧦"],["鞋","xie","👟"],["帽","mao","🎩"],["衣","yi","👕"],["裤","ku","👖"],["裙","qun","👗"],["带","dai","🪢"],["伞","san","☂️"],["镜","jing","🪞"],["表","biao","⌚"],["闹","nao","⏰"],["钟","zhong","⏰"],["琴","qin","🎹"],["鼓","gu","🥁"],["笛","di","🎵"],["歌","ge","🎵"],["舞","wu","💃"],["戏","xi","🎭"],["棋","qi","♟️"],["球","qiu","⚽"],["绳","sheng","🪢"],["筝","zheng","🪁"],["炮","pao","🧨"],["箭","jian","🏹"],["盾","dun","🛡️"],["剑","jian","⚔️"],["枪","qiang","🔫"],["弓","gong","🏹"],["帆","fan","⛵"],["桨","jiang","🛶"],["舵","duo","⛵"],["轮","lun","🛞"],["舱","cang","🚢"],["翼","yi","🪽"],["巢","chao","🪹"],["窝","wo","🪹"],["洞","dong","🕳️"],["穴","xue","🕳️"],["坑","keng","🕳️"],["堆","dui","🪨"],["墩","dun","🪨"],["岩","yan","🪨"],["峰","feng","⛰️"],["谷","gu","🏞️"],["坡","po","⛰️"],["崖","ya","⛰️"],["岭","ling","⛰️"],["洲","zhou","🌍"],["陆","lu","🌍"],["宇","yu","🌌"],["宙","zhou","🌌"],["霞","xia","🌅"],["曦","xi","🌅"],["晨","chen","🌅"],["暮","mu","🌇"],["昼","zhou","🌞"],["辰","chen","🌟"],["宿","su","🛌"],["梦","meng","💭"],["醒","xing","⏰"],["忙","mang","🏃"],["闲","xian","🛋️"],["急","ji","🏃"],["慌","huang","😨"],["静","jing","🤫"],["甜","tian","🍬"],["苦","ku","☕"],["辣","la","🌶️"],["咸","xian","🧂"],["淡","dan","💧"],["软","ruan","🧸"],["硬","ying","🪨"],["滑","hua","⛸️"],["粘","nian","🍯"],["脆","cui","🍪"],["弯","wan","🌙"],["直","zhi","📏"],["尖","jian","✏️"],["钝","dun","🪨"],["厚","hou","📚"],["薄","bo","📄"],["宽","kuan","🛣️"],["窄","zhai","🛣️"],["深","shen","🌊"],["浅","qian","🏖️"],["远","yuan","🔭"],["近","jin","📍"]];
 const POOL={
  letters:()=>L.map(x=>({t:x[0],big:x[0].toUpperCase()+x[0],emo:x[3],line:`${x[0].toUpperCase()} is for ${x[1]} · ${x[2]}`,sp:[[`${x[0]}. ${x[1]}`,"en-US"]]})),
  words:()=>W.map(x=>({t:x[0],big:"",emo:x[2],line:`${x[1]}`,sp:[[x[0],"en-US"]]})),
- pinyin:()=>P.map(x=>({t:x[1],big:x[0],emo:x[2],line:`“${x[0]}” 读作 ${x[1]}`,sp:[[x[0],"zh-CN"]]})),
- digits:()=>D.map((x,n)=>({t:String(n),big:String(n),emo:n?x[1].repeat(n):"🕳️",many:true,line:`${n} · ${x[0]} · ${"零一二三四五六七八九"[n]}${n?"":"（什么都没有）"}`,sp:[[x[0],"en-US"],["零一二三四五六七八九"[n],"zh-CN"]]}))
+ pinyin:()=>P.map(x=>({t:x[1],big:x[0],emo:x[2],line:`“${x[0]}” 读作 ${x[1]}`,sp:[[x[0],"zh-CN"]]}))
 };
-const D=[["zero",""],["one","🍎"],["two","🐱"],["three","🌟"],["four","🍓"],["five","🐠"],["six","🎈"],["seven","🍪"],["eight","🚗"],["nine","🐞"]];
 const rows=["qwertyuiop","asdfghjkl","zxcvbnm"];
 const finger={q:0,a:0,z:0,w:1,s:1,x:1,e:2,d:2,c:2,r:3,f:3,v:3,t:4,g:4,b:4,y:5,h:5,n:5,u:6,j:6,m:6,i:8,k:8,o:9,l:9,p:10,1:0,2:1,3:2,4:3,5:4,6:5,7:6,8:8,9:9,0:10};
 const cheers=["太棒了！","真厉害！","好样的！","你真聪明！","哇，好快！"];
 
 /* ---------- 状态 ---------- */
-const VER=2;
+const VER=3;
 let mode,items,i,cur,idx,lock,got,stars=0;
 try{stars=+localStorage.getItem("kt_stars")||0}catch(e){}
 const show=id=>{document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))};
@@ -191,7 +221,8 @@ function buildKb(rs){kb.innerHTML="";for(const k in keys)delete keys[k];rs.forEa
 buildKb(rows);
 
 function shuffle(a){a=a.slice();for(let j=a.length-1;j>0;j--){const k=Math.random()*(j+1)|0;[a[j],a[k]]=[a[k],a[j]]}return a}
-function start(m){mode=m;ac();sfx.tap();buildKb(m==="digits"?["1234567890"]:rows);items=shuffle(POOL[m]()).slice(0,m==="digits"?10:8);i=0;got=0;show("game");next()}
+const ROUND_LEN=15; /* 每一轮玩多少个，原来是 8 个，现在拉长一些 */
+function start(m){mode=m;ac();sfx.tap();buildKb(rows);items=shuffle(POOL[m]()).slice(0,ROUND_LEN);i=0;got=0;show("game");next()}
 function next(){
   cur=items[i];idx=0;lock=false;
   $("#dots").innerHTML=items.map((_,j)=>`<span class="dot ${j<i?"ok":j===i?"now":""}"></span>`).join("");
@@ -206,7 +237,7 @@ function bubble(t){const b=$("#bub");b.textContent=t;b.classList.add("show");cle
 function burst(x,y,list,n=12){for(let j=0;j<n;j++){const s=document.createElement("span");s.className="fx";s.textContent=list[j%list.length];s.style.left=x+"px";s.style.top=y+"px";document.body.appendChild(s);const a=Math.random()*Math.PI*2,r=60+Math.random()*130;s.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r-40}px) scale(.3) rotate(${Math.random()*360}deg)`,opacity:0}],{duration:900+Math.random()*400,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>s.remove()}}
 
 function press(c){
-  if(!cur||lock||!/^[a-z0-9]$/.test(c))return;
+  if(!cur||lock||restShown||!/^[a-z0-9]$/.test(c))return;
   ac();const t=$("#tiles").children[idx],k=keys[c];
   if(k){k.classList.add("down");setTimeout(()=>k.classList.remove("down"),120)}
   if(c===cur.t[idx]){
@@ -246,6 +277,43 @@ $("#emo").onclick=()=>{if(cur){$("#emo").classList.remove("hop");void $("#emo").
 $("#snd").onclick=()=>{soundOn=!soundOn;$("#snd").textContent=soundOn?"🔊":"🔇";if(soundOn)sfx.tap();else try{speechSynthesis.cancel()}catch(e){}};
 addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(!$("#game").classList.contains("on"))return;const c=e.key.toLowerCase();if(/^[a-z0-9]$/.test(c)){e.preventDefault();press(c)}});
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+
+/* ---------- 休息提醒：连续使用 30 分钟就弹窗提示，带明显的倒计时 ---------- */
+const REST_MS=30*60*1000,REST_WARN_MS=60*1000; /* 最后 1 分钟会变红提醒 */
+let restShown=false,restRemain=REST_MS,restLast=Date.now(),restInterval=null;
+function fmtClock(ms){
+  const s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60),r=s%60;
+  return String(m).padStart(2,"0")+":"+String(r).padStart(2,"0");
+}
+function renderRestTimer(){
+  const el=$("#restTimer");
+  el.textContent="⏰ "+fmtClock(restRemain);
+  el.classList.toggle("warn",restRemain<=REST_WARN_MS&&restRemain>0);
+}
+function restTick(){
+  if(restShown)return;
+  const now=Date.now();restRemain-=now-restLast;restLast=now;
+  if(restRemain<=0)showRest();else renderRestTimer();
+}
+function showRest(){
+  restShown=true;restRemain=REST_MS;renderRestTimer();
+  sfx.chimes();say([["该休息一下眼睛啦，起来动一动吧！","zh-CN"]]);
+  $("#rest").classList.add("show");
+}
+$("#rest-ok").onclick=()=>{
+  restShown=false;restRemain=REST_MS;restLast=Date.now();renderRestTimer();
+  $("#rest").classList.remove("show");sfx.tap();
+};
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    clearInterval(restInterval);
+  }else{
+    restLast=Date.now();
+    restInterval=setInterval(restTick,1000);
+  }
+});
+renderRestTimer();
+restInterval=setInterval(restTick,1000);
 </script>
 </body>
 </html>
