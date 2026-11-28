@@ -46,8 +46,8 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 .mode .em{font-size:64px;display:block}
 .mode b{display:block;font-size:26px;margin:4px 0}
 .mode span.s{color:var(--sub);font-size:16px;font-weight:700}
-.m1{background:#ffd9d9}.m2{background:#d9f5d0}.m3{background:#d9ebff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .m1,:root:not([data-theme="light"]) .m2,:root:not([data-theme="light"]) .m3{background:var(--card)}}
+.m1{background:#ffd9d9}.m2{background:#d9f5d0}.m3{background:#d9ebff}.m4{background:#efe0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .m1,:root:not([data-theme="light"]) .m2,:root:not([data-theme="light"]) .m3,:root:not([data-theme="light"]) .m4{background:var(--card)}}
 .tip{text-align:center;color:var(--sub);font-weight:700;font-size:15px}
 /* game */
 .bar{display:flex;align-items:center;gap:10px}
@@ -58,6 +58,7 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 @keyframes pulse{50%{transform:scale(1.35)}}
 .stage{background:var(--card);border:4px solid var(--line);border-radius:32px;box-shadow:0 8px 0 var(--line);padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
 .big{font-size:clamp(70px,16vw,130px);font-weight:900;line-height:1.05}
+.big.word{font-size:clamp(36px,8vw,88px);letter-spacing:.08em;text-transform:lowercase;max-width:100%;padding:0 56px;word-break:break-word;text-align:center}
 .emoji{font-size:clamp(70px,16vw,120px);line-height:1;display:inline-block;cursor:pointer}
 .emoji.pop{animation:pop .7s cubic-bezier(.2,1.8,.4,1)}
 .emoji.hop{animation:hop .6s ease}
@@ -70,6 +71,13 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 .tile.done{color:var(--ink);border-style:solid;background:#a8f0a0;animation:tp .35s}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tile.done{background:#3f9b52}}
 .tile.bad{animation:shake .35s;border-color:#ff4d4d}
+.tiles.under{gap:10px}
+.tiles.under .tile{width:clamp(36px,9vw,58px);height:clamp(54px,12vw,74px);background:transparent;border:0;border-bottom:6px solid var(--line);border-radius:0;color:transparent}
+.tiles.under .tile.cur{border-style:none;border-bottom:6px solid #ff4fa3;animation:underBlink 1s infinite;color:transparent;opacity:1}
+.tiles.under .tile.done{color:var(--ink);background:transparent;border-bottom-color:#3ecf6a;animation:letterIn .55s cubic-bezier(.2,1.6,.4,1)}
+.tiles.under .tile.bad{border-bottom-color:#ff4d4d;border-color:#ff4d4d}
+@keyframes underBlink{50%{border-bottom-color:#ffe066;box-shadow:0 8px 0 0 rgba(255,210,63,.5)}}
+@keyframes letterIn{0%{transform:scale(.2) rotate(-25deg);opacity:0}40%{transform:scale(1.45) rotate(8deg)}70%{transform:scale(.92) rotate(-3deg)}100%{transform:scale(1)}}
 @keyframes blink{50%{box-shadow:0 0 0 6px rgba(255,210,63,.7)}}
 @keyframes tp{40%{transform:scale(1.25) rotate(-5deg)}}
 @keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
@@ -98,6 +106,9 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 .btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--line)}
 .btn.alt{background:#a6e3ff}
 .fx{position:fixed;pointer-events:none;z-index:50;font-size:26px}
+.fx.spark{width:12px;height:12px;border-radius:50%;font-size:0;box-shadow:0 0 10px currentColor}
+.fx.ring{width:18px;height:18px;border-radius:50%;border:4px solid currentColor;background:transparent;font-size:0}
+.letter-fx{position:fixed;pointer-events:none;z-index:60;font-weight:900;font-size:clamp(52px,13vw,96px);line-height:1;text-transform:uppercase;text-shadow:0 0 16px #fff,0 0 28px currentColor,0 5px 0 var(--line)}
 /* 休息提醒弹窗 */
 .modal{display:none;position:fixed;inset:0;background:rgba(40,30,20,.5);align-items:center;justify-content:center;z-index:100;padding:20px}
 .modal.show{display:flex}
@@ -122,6 +133,7 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
       <button class="mode m1" data-m="letters"><span class="em">🔤</span><b>字母乐园</b><span class="s">认识 26 个字母和小动物</span></button>
       <button class="mode m2" data-m="words"><span class="em">🍎</span><b>单词探险</b><span class="s">拼出英文单词，听发音</span></button>
       <button class="mode m3" data-m="pinyin"><span class="em">🈶</span><b>拼音汉字</b><span class="s">看汉字，敲拼音</span></button>
+      <button class="mode m4" data-m="freetype"><span class="em">✍️</span><b>自由打字</b><span class="s">看着完整单词，打出每一个字母</span></button>
     </div>
     <div class="tip">小提示：看亮起来的按键，用同颜色的手指去按它。也可以用手点屏幕上的键盘哦。</div>
     <div class="tip" id="ver" style="opacity:.7"></div>
@@ -201,14 +213,15 @@ const P=[["人","ren","🧑"],["口","kou","👄"],["手","shou","✋"],["脚","
 const POOL={
  letters:()=>L.map(x=>({t:x[0],big:x[0].toUpperCase()+x[0],emo:x[3],line:`${x[0].toUpperCase()} is for ${x[1]} · ${x[2]}`,sp:[[`${x[0]}. ${x[1]}`,"en-US"]]})),
  words:()=>W.map(x=>({t:x[0],big:"",emo:x[2],line:`${x[1]}`,sp:[[x[0],"en-US"]]})),
- pinyin:()=>P.map(x=>({t:x[1],big:x[0],emo:x[2],line:`“${x[0]}” 读作 ${x[1]}`,sp:[[x[0],"zh-CN"]]}))
+ pinyin:()=>P.map(x=>({t:x[1],big:x[0],emo:x[2],line:`“${x[0]}” 读作 ${x[1]}`,sp:[[x[0],"zh-CN"]]})),
+ freetype:()=>W.map(x=>({t:x[0],big:x[0],emo:x[2],line:`${x[1]}`,sp:[[x[0],"en-US"]]}))
 };
 const rows=["qwertyuiop","asdfghjkl","zxcvbnm"];
 const finger={q:0,a:0,z:0,w:1,s:1,x:1,e:2,d:2,c:2,r:3,f:3,v:3,t:4,g:4,b:4,y:5,h:5,n:5,u:6,j:6,m:6,i:8,k:8,o:9,l:9,p:10,1:0,2:1,3:2,4:3,5:4,6:5,7:6,8:8,9:9,0:10};
 const cheers=["太棒了！","真厉害！","好样的！","你真聪明！","哇，好快！"];
 
 /* ---------- 状态 ---------- */
-const VER=3;
+const VER=4;
 let mode,items,i,cur,idx,lock,got,stars=0;
 try{stars=+localStorage.getItem("kt_stars")||0}catch(e){}
 const show=id=>{document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))};
@@ -226,7 +239,8 @@ function start(m){mode=m;ac();sfx.tap();buildKb(rows);items=shuffle(POOL[m]()).s
 function next(){
   cur=items[i];idx=0;lock=false;
   $("#dots").innerHTML=items.map((_,j)=>`<span class="dot ${j<i?"ok":j===i?"now":""}"></span>`).join("");
-  $("#big").textContent=cur.big;$("#big").style.display=cur.big?"":"none";
+  $("#big").textContent=cur.big;$("#big").style.display=cur.big?"":"none";$("#big").classList.toggle("word",mode==="freetype");
+  $("#tiles").classList.toggle("under",mode==="freetype");
   const e=$("#emo");e.textContent=cur.emo;e.className="emoji"+(cur.many?" many":"");void e.offsetWidth;e.classList.add("pop");
   $("#tiles").innerHTML=[...cur.t].map(c=>`<div class="tile">${c}</div>`).join("");
   $("#line").textContent=cur.line;
@@ -235,6 +249,30 @@ function next(){
 function mark(){document.querySelectorAll(".key.target").forEach(k=>k.classList.remove("target"));const t=$("#tiles").children;[...t].forEach((x,j)=>x.classList.toggle("cur",j===idx));const k=keys[cur.t[idx]];if(k)k.classList.add("target")}
 function bubble(t){const b=$("#bub");b.textContent=t;b.classList.add("show");clearTimeout(bubble.h);bubble.h=setTimeout(()=>b.classList.remove("show"),1300);$("#bear").animate([{transform:"translateY(0)"},{transform:"translateY(-14px) rotate(-8deg)"},{transform:"translateY(0)"}],{duration:380})}
 function burst(x,y,list,n=12){for(let j=0;j<n;j++){const s=document.createElement("span");s.className="fx";s.textContent=list[j%list.length];s.style.left=x+"px";s.style.top=y+"px";document.body.appendChild(s);const a=Math.random()*Math.PI*2,r=60+Math.random()*130;s.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r-40}px) scale(.3) rotate(${Math.random()*360}deg)`,opacity:0}],{duration:900+Math.random()*400,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>s.remove()}}
+const FX_COLORS=["#ff9aa8","#ffb86b","#ffe066","#8fe388","#7ccbff","#c9a7ff","#ff4fa3"];
+function letterFx(el,ch){
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  burst(x,y,["✨","⭐","🌟","💫","💖","🌈","🎉"],16);
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  for(let j=0;j<16;j++){
+    const s=document.createElement("span"),color=FX_COLORS[j%FX_COLORS.length],ring=j<5;
+    s.className="fx "+(ring?"ring":"spark");
+    s.style.left=x+"px";s.style.top=y+"px";s.style.color=color;s.style.background=ring?"transparent":color;
+    document.body.appendChild(s);
+    const a=Math.random()*Math.PI*2,rad=50+Math.random()*150,sc=ring?2.6:.25;
+    s.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*rad}px),calc(-50% + ${Math.sin(a)*rad-36}px)) scale(${sc})`,opacity:0}],{duration:720+Math.random()*480,easing:"cubic-bezier(.15,.8,.3,1)"}).onfinish=()=>s.remove();
+  }
+  const fly=document.createElement("span");
+  fly.className="letter-fx";fly.textContent=ch.toUpperCase();
+  fly.style.left=x+"px";fly.style.top=y+"px";fly.style.color=FX_COLORS[Math.random()*FX_COLORS.length|0];
+  document.body.appendChild(fly);
+  fly.animate([
+    {transform:"translate(-50%,-40%) scale(.15) rotate(-28deg)",opacity:0,filter:"blur(2px)"},
+    {transform:"translate(-50%,-170%) scale(2.35) rotate(10deg)",opacity:1,filter:"blur(0px)",offset:.38},
+    {transform:"translate(-50%,-100%) scale(1.2) rotate(-4deg)",opacity:1,offset:.68},
+    {transform:"translate(-50%,-10%) scale(.35) rotate(0deg)",opacity:0}
+  ],{duration:820,easing:"cubic-bezier(.2,1.5,.35,1)"}).onfinish=()=>fly.remove();
+}
 
 function press(c){
   if(!cur||lock||restShown||!/^[a-z0-9]$/.test(c))return;
@@ -242,7 +280,8 @@ function press(c){
   if(k){k.classList.add("down");setTimeout(()=>k.classList.remove("down"),120)}
   if(c===cur.t[idx]){
     t.classList.add("done");t.classList.remove("cur");sfx.ok(idx);
-    const r=t.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,["✨","⭐"],6);
+    if(mode==="freetype")letterFx(t,c);
+    else{const r=t.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,["✨","⭐"],6)}
     idx++;
     if(idx>=cur.t.length){
       lock=true;got++;stars++;upStars();const praise=celebrate();
@@ -250,7 +289,7 @@ function press(c){
       $("#emo").classList.remove("pop");void $("#emo").offsetWidth;$("#emo").classList.add("hop");
       const s=$("#stage").getBoundingClientRect();burst(s.left+s.width/2,s.top+s.height/2,["🎉","⭐","🌟","🎈","💖"],22);
       bubble(praise);
-      const multi=mode==="words"||mode==="pinyin";
+      const multi=mode==="words"||mode==="pinyin"||mode==="freetype";
       if(multi)say(cur.sp,true);
       setTimeout(()=>{i++;i>=items.length?finish():next()},multi?3000:2300);
     }else mark();
