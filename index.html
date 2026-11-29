@@ -80,7 +80,7 @@ button:focus-visible{outline:4px solid #4f8bff;outline-offset:3px}
 @keyframes hop{30%{transform:translateY(-34px) scale(1.15,.9)}60%{transform:translateY(0) scale(.9,1.1)}100%{transform:none}}
 .emoji.many{font-size:clamp(34px,8vw,56px);max-width:92%;line-height:1.25;text-align:center;word-break:break-all}
 .tiles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:76px}
-.tile{width:clamp(48px,11vw,68px);height:clamp(58px,13vw,78px);border:4px dashed var(--line);border-radius:16px;background:var(--tile);display:grid;place-items:center;font-size:clamp(30px,7vw,44px);font-weight:900;text-transform:uppercase;color:transparent}
+.tile{width:clamp(48px,11vw,68px);height:clamp(58px,13vw,78px);border:4px dashed var(--line);border-radius:16px;background:var(--tile);display:grid;place-items:center;font-size:clamp(30px,7vw,44px);font-weight:900;text-transform:lowercase;color:transparent}
 .tile.cur{border-style:solid;border-color:#ff4fa3;background:#ffe9a8;color:var(--sub);opacity:1;box-shadow:0 0 0 3px rgba(255,79,163,.28)}
 .tile.done{color:var(--ink);border-style:solid;background:#a8f0a0;animation:tp .35s}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tile.done{background:#3f9b52}}
@@ -271,7 +271,7 @@ function wordsByLetter(){
   return by;
 }
 const POOL={
- letters:()=>{const by=wordsByLetter();return L.map(row=>{const ch=row[0],pool=by[ch],w=pool?pool[Math.random()*pool.length|0]:[row[1].replace(/\s+/g,""),row[2],row[3]];return{t:ch,big:ch.toUpperCase()+ch,emo:w[2],line:`${ch.toUpperCase()} is for ${w[0]} · ${w[1]}`,sp:[[`${ch}. ${w[0]}`,"en-US"]]}})},
+ letters:()=>{const by=wordsByLetter();return L.map(row=>{const ch=row[0],pool=by[ch],w=pool?pool[Math.random()*pool.length|0]:[row[1].replace(/\s+/g,""),row[2],row[3]];return{t:ch,big:ch,emo:w[2],line:`${ch} is for ${w[0]} · ${w[1]}`,sp:[[`${ch}. ${w[0]}`,"en-US"]]}})},
  words:()=>W.map(x=>({t:x[0],big:"",emo:x[2],line:`${x[1]}`,sp:[[x[0],"en-US"]]})),
  pinyin:()=>P.map(x=>({t:x[1],big:x[0],emo:x[2],line:`“${x[0]}” 读作 ${x[1]}`,sp:[[x[0],"zh-CN"]]})),
  freetype:()=>W.map(x=>({t:x[0],big:x[0],emo:x[2],line:`${x[1]}`,sp:[[x[0],"en-US"]]}))
@@ -281,7 +281,7 @@ const finger={q:0,a:0,z:0,w:1,s:1,x:1,e:2,d:2,c:2,r:3,f:3,v:3,t:4,g:4,b:4,y:5,h:
 const cheers=["太棒了！","真厉害！","好样的！","你真聪明！","哇，好快！"];
 
 /* ---------- 状态 ---------- */
-const VER=10;
+const VER=11;
 let mode,items,i,cur,idx,lock,got,stars=0;
 try{stars=+localStorage.getItem("kt_stars")||0}catch(e){}
 const show=id=>{document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));syncKbUi()};
